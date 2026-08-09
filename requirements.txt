@@ -1,0 +1,2 @@
+# IRONLOG Dependencies
+# Uses Python 3 Standard Library (sqlite3, http.server, json, pathlib)

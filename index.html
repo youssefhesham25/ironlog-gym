@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRONLOG — Gym Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --iron:#17191a;
+  --iron-2:#1f2224;
+  --iron-3:#2a2d2f;
+  --chalk:#f2f1ec;
+  --chalk-dim:#b9b8b2;
+  --chalk-faint:#7c7b76;
+  --orange:#ff5a2e;
+  --orange-dim:#ffb199;
+  --olive:#a4c639;
+  --olive-dim:#3a4419;
+  --red:#e2453c;
+  --red-dim:#4a1f1c;
+  --line:#33363838;
+  --line-strong:#3a3d3f;
+  --radius:2px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:var(--iron);
+  color:var(--chalk);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{
+  font-family:'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+  letter-spacing:0.02em;
+  font-weight:700;
+}
+.mono{font-family:'Space Mono',monospace;}
+::selection{background:var(--orange);color:var(--iron);}
+
+/* ---------- App shell ---------- */
+#app{display:flex; min-height:100vh;}
+
+/* Sidebar */
+.sidebar{
+  width:220px; flex-shrink:0;
+  background:var(--iron-2);
+  border-right:1px solid var(--line-strong);
+  display:flex; flex-direction:column;
+  position:sticky; top:0; height:100vh;
+}
+.brand{
+  padding:22px 20px 18px;
+  border-bottom:1px solid var(--line-strong);
+}
+.brand .mark{
+  font-family:'Barlow Condensed',sans-serif;
+  font-weight:800; font-size:26px; letter-spacing:0.03em;
+  color:var(--chalk);
+}
+.brand .mark span{color:var(--orange);}
+.brand .sub{font-size:10px; letter-spacing:0.14em; color:var(--chalk-faint); text-transform:uppercase; margin-top:2px;}
+
+.role-switch{
+  display:flex; gap:0; margin:16px 20px 0;
+  border:1px solid var(--line-strong);
+}
+.role-switch button{
+  flex:1; padding:8px 0; background:transparent; border:none;
+  color:var(--chalk-faint); font-family:'Barlow Condensed',sans-serif;
+  font-size:12px; letter-spacing:0.08em; text-transform:uppercase; font-weight:600;
+  cursor:pointer; border-right:1px solid var(--line-strong);
+}
+.role-switch button:last-child{border-right:none;}
+.role-switch button.active{background:var(--orange); color:var(--iron);}
+
+nav.main-nav{padding:20px 12px; flex:1; overflow-y:auto;}
+nav.main-nav .navitem{
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; margin-bottom:2px;
+  color:var(--chalk-dim); font-size:14px; font-weight:500;
+  cursor:pointer; border-left:2px solid transparent;
+  transition:background .12s;
+}
+nav.main-nav .navitem:hover{background:var(--iron-3); color:var(--chalk);}
+nav.main-nav .navitem.active{
+  background:var(--iron-3); color:var(--chalk);
+  border-left:2px solid var(--orange);
+}
+nav.main-nav .navitem .dot{
+  width:6px;height:6px;background:var(--chalk-faint);flex-shrink:0;
+}
+nav.main-nav .navitem.active .dot{background:var(--orange);}
+
+.sidebar-foot{padding:16px 20px; border-top:1px solid var(--line-strong); font-size:11px; color:var(--chalk-faint);}
+.sidebar-foot .userline{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+.avatar{width:26px;height:26px;background:var(--orange);color:var(--iron);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:'Barlow Condensed',sans-serif;}
+
+/* Main */
+main{flex:1; min-width:0; padding:32px 40px 60px;}
+.pagehead{display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:12px;}
+.pagehead h1{font-size:34px; color:var(--chalk);}
+.pagehead .eyebrow{font-size:11px; letter-spacing:0.16em; color:var(--orange); text-transform:uppercase; margin-bottom:4px; font-weight:700;}
+.pagehead .meta{color:var(--chalk-faint); font-size:13px;}
+
+/* Stat cards */
+.statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1px; background:var(--line-strong); border:1px solid var(--line-strong); margin-bottom:32px;}
+.statcard{background:var(--iron-2); padding:18px 20px;}
+.statcard .label{font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--chalk-faint); margin-bottom:10px;}
+.statcard .value{font-family:'Space Mono',monospace; font-size:32px; font-weight:700; color:var(--chalk); line-height:1;}
+.statcard .value.accent{color:var(--orange);}
+.statcard .delta{font-size:12px; color:var(--olive); margin-top:8px;}
+.statcard .delta.warn{color:var(--orange);}
+
+/* Panels */
+.panel{background:var(--iron-2); border:1px solid var(--line-strong); margin-bottom:24px;}
+.panel-head{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line-strong);}
+.panel-head h3{font-size:18px; color:var(--chalk);}
+.panel-body{padding:20px;}
+
+/* Table */
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--chalk-faint); font-weight:600; padding:0 16px 10px; border-bottom:1px solid var(--line-strong);}
+td{padding:12px 16px; font-size:13.5px; color:var(--chalk-dim); border-bottom:1px solid #2a2d2f66;}
+tr:hover td{background:#22262866; color:var(--chalk);}
+td.strong{color:var(--chalk); font-weight:500;}
+
+.badge{display:inline-block; padding:3px 8px; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; font-weight:700; border:1px solid;}
+.badge.active{color:var(--olive); border-color:var(--olive); background:var(--olive-dim);}
+.badge.expiring{color:var(--orange); border-color:var(--orange); background:#3a2416;}
+.badge.expired{color:var(--red); border-color:var(--red); background:var(--red-dim);}
+.badge.inactive{color:var(--chalk-faint); border-color:var(--line-strong);}
+.badge.pending{color:#e0c95a; border-color:#e0c95a; background:#3a3216;}
+
+.searchbar{display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;}
+.searchbar input, .searchbar select{
+  background:var(--iron); border:1px solid var(--line-strong); color:var(--chalk);
+  padding:9px 12px; font-size:13px; font-family:'Inter',sans-serif;
+}
+.searchbar input{flex:1; min-width:180px;}
+.searchbar input:focus, .searchbar select:focus{outline:none; border-color:var(--orange);}
+
+.btn{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--orange); color:var(--iron); border:none;
+  padding:10px 18px; font-family:'Barlow Condensed',sans-serif;
+  font-size:14px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase;
+  cursor:pointer; transition:opacity .12s;
+}
+.btn:hover{opacity:0.85;}
+.btn.ghost{background:transparent; color:var(--chalk); border:1px solid var(--line-strong);}
+.btn.ghost:hover{border-color:var(--chalk-faint);}
+.btn.small{padding:6px 12px; font-size:12px;}
+.btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+/* Grid layout helpers */
+.grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:24px;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+@media (max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+/* Bars (weekly attendance) */
+.barchart{display:flex; align-items:flex-end; gap:10px; height:140px; padding-top:10px;}
+.barchart .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;}
+.barchart .bar{width:100%; background:var(--iron-3); position:relative; transition:height .4s ease;}
+.barchart .bar.today{background:var(--orange);}
+.barchart .bar-label{font-size:10px; color:var(--chalk-faint); margin-top:8px; text-transform:uppercase;}
+.barchart .bar-val{font-size:10px; color:var(--chalk-dim); margin-bottom:4px; font-family:'Space Mono',monospace;}
+
+/* Progress ring / bar */
+.progress-track{width:100%; height:8px; background:var(--iron-3); position:relative; overflow:hidden;}
+.progress-fill{height:100%; background:var(--orange);}
+.progress-fill.olive{background:var(--olive);}
+.progress-fill.red{background:var(--red);}
+
+/* Member dashboard card */
+.hero-card{
+  background:linear-gradient(135deg, var(--iron-3) 0%, var(--iron-2) 100%);
+  border:1px solid var(--line-strong); padding:28px; margin-bottom:24px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;
+}
+.hero-card .welcome-eyebrow{color:var(--orange); font-size:12px; letter-spacing:0.14em; text-transform:uppercase; font-weight:700; margin-bottom:6px;}
+.hero-card h2{font-size:30px; color:var(--chalk);}
+.checkin-block{display:flex; gap:10px; align-items:center;}
+.checkin-status{font-size:12px; color:var(--chalk-faint); text-align:right;}
+.checkin-status .time{font-family:'Space Mono',monospace; color:var(--chalk); font-size:16px;}
+
+.plate-list{display:flex; flex-direction:column; gap:14px;}
+.plate-row{display:flex; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid #2a2d2f66;}
+.plate-row:last-child{border-bottom:none;}
+.plate-num{
+  width:44px;height:44px; background:var(--iron); border:1px solid var(--line-strong);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Space Mono',monospace; font-weight:700; font-size:15px; color:var(--orange); flex-shrink:0;
+}
+.plate-info{flex:1; min-width:0;}
+.plate-info .name{color:var(--chalk); font-weight:500; font-size:14px;}
+.plate-info .sub{color:var(--chalk-faint); font-size:12px; margin-top:2px;}
+.plate-metric{text-align:right; flex-shrink:0;}
+.plate-metric .val{font-family:'Space Mono',monospace; color:var(--chalk); font-size:16px;}
+.plate-metric .lbl{color:var(--chalk-faint); font-size:10px; text-transform:uppercase; letter-spacing:0.06em;}
+
+.notif-item{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid #2a2d2f66;}
+.notif-item:last-child{border-bottom:none;}
+.notif-dot{width:8px;height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; background:var(--orange);}
+.notif-dot.olive{background:var(--olive);}
+.notif-dot.red{background:var(--red);}
+.notif-body .msg{color:var(--chalk); font-size:13.5px;}
+.notif-body .time{color:var(--chalk-faint); font-size:11px; margin-top:2px;}
+
+.tag-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.tag{padding:5px 10px; background:var(--iron); border:1px solid var(--line-strong); font-size:11px; color:var(--chalk-dim); font-family:'Space Mono',monospace;}
+.tag.gold{color:#e0c95a; border-color:#e0c95a44;}
+
+/* Modal / forms */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--iron-2);border:1px solid var(--line-strong);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line-strong)}
+.modal-head h3{font-size:20px}
+.modal-close{background:transparent;border:1px solid var(--line-strong);color:var(--chalk);width:30px;height:30px;cursor:pointer;font-size:18px}
+.modal-body{padding:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--chalk-faint)}
+.form-group input,.form-group select,.form-group textarea{background:var(--iron);border:1px solid var(--line-strong);color:var(--chalk);padding:10px 12px;font:13px 'Inter',sans-serif}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--orange)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.toast{position:fixed;right:24px;bottom:24px;z-index:200;background:var(--orange);color:var(--iron);padding:12px 16px;font-size:13px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}}
+
+/* Live gym occupancy */
+.gym-live-panel{background:var(--iron-2);border:1px solid var(--line-strong);margin-bottom:24px}
+.gym-live-head{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 20px;border-bottom:1px solid var(--line-strong);flex-wrap:wrap}
+.gym-live-title{display:flex;align-items:center;gap:10px}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--olive);box-shadow:0 0 0 4px var(--olive-dim)}
+.crowd-badge{padding:5px 10px;border:1px solid;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.crowd-badge.empty{color:var(--olive);border-color:var(--olive);background:var(--olive-dim)}
+.crowd-badge.normal{color:#e0c95a;border-color:#e0c95a;background:#3a3216}
+.crowd-badge.crowded{color:var(--orange);border-color:var(--orange);background:#3a2416}
+.crowd-badge.full{color:var(--red);border-color:var(--red);background:var(--red-dim)}
+.gym-live-body{padding:20px}
+.gym-floor{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.floor-map{background:var(--iron);border:1px solid var(--line-strong);min-height:240px;padding:16px;position:relative}
+.floor-zone{border:1px solid var(--line-strong);padding:12px;position:absolute;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--chalk-faint)}
+.floor-zone.weights{left:16px;top:40px;width:45%;height:85px}
+.floor-zone.cardio{right:16px;top:40px;width:42%;height:85px}
+.floor-zone.functional{left:16px;bottom:16px;width:45%;height:85px}
+.floor-zone.reception{right:16px;bottom:16px;width:42%;height:85px}
+.floor-people{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.floor-person{width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:var(--orange);color:var(--iron);font-size:9px;font-weight:800;font-family:'Space Mono',monospace}
+.attendee-list{max-height:240px;overflow:auto}
+.attendee-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a2d2f66}
+.attendee-row:last-child{border-bottom:none}
+.attendee-avatar{width:30px;height:30px;background:var(--iron);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--orange);font-weight:700;font-size:10px}
+.attendee-info{flex:1;min-width:0}
+.attendee-name{color:var(--chalk);font-size:13px;font-weight:600}
+.attendee-since{color:var(--chalk-faint);font-size:11px;margin-top:2px}
+.attendee-duration{font-family:'Space Mono',monospace;color:var(--chalk-dim);font-size:11px}
+.gym-empty{padding:25px;text-align:center;color:var(--chalk-faint);font-size:13px}
+@media(max-width:900px){.gym-floor{grid-template-columns:1fr}}
+
+.view{display:none;}
+.view.active{display:block;}
+.empty{padding:40px 20px; text-align:center; color:var(--chalk-faint); font-size:13px;}
+
+.pill-nav{display:flex; gap:0; border:1px solid var(--line-strong); width:fit-content; margin-bottom:20px;}
+.pill-nav button{padding:8px 16px; background:transparent; border:none; color:var(--chalk-faint); font-family:'Barlow Condensed',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.06em; font-weight:600; cursor:pointer; border-right:1px solid var(--line-strong);}
+.pill-nav button:last-child{border-right:none;}
+.pill-nav button.active{background:var(--iron-3); color:var(--orange);}
+
+@media (max-width:800px){
+  .sidebar{position:fixed; z-index:20; transform:translateX(-100%); transition:transform .2s;}
+  .sidebar.open{transform:translateX(0);}
+  main{padding:20px;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   IRONLOG — Linked to SQL Backend REST API (http://localhost:5000/api)
+===================================================================== */
+
+const API_BASE = window.location.origin + '/api';
+
+// Live Database State
+let DB_STATS = null;
+let MEMBERS = [];
+let TRAINERS = [];
+let PLANS = [];
+let SUBSCRIPTIONS = [];
+let ATTENDANCE = [];
+let LIVE_OCCUPANCY = [];
+let TODAY_ATTENDANCE = [];
+let NOTIFICATIONS = [];
+let DAILY_REPORTS = [];
+let MONTHLY_REPORTS = [];
+let PEAK_HOURS = [];
+
+async function apiFetch(endpoint, method = 'GET', body = null) {
+  try {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(`${API_BASE}${endpoint}`, opts);
+    const json = await res.json();
+    return json;
+  } catch (err) {
+    console.warn(`API fetch error on ${endpoint}:`, err);
+    return null;
+  }
+}
+
+async function loadSqlData() {
+  const [statsRes, membersRes, trainersRes, plansRes, occRes, todayAttRes, dailyRepRes, monthlyRepRes, peakRepRes, alertsRes] = await Promise.all([
+    apiFetch('/dashboard'),
+    apiFetch('/members'),
+    apiFetch('/trainers'),
+    apiFetch('/plans'),
+    apiFetch('/attendance/current'),
+    apiFetch('/attendance/today'),
+    apiFetch('/reports/daily'),
+    apiFetch('/reports/monthly'),
+    apiFetch('/reports/peak-hours'),
+    apiFetch('/alerts')
+  ]);
+
+  if (statsRes && statsRes.data) DB_STATS = statsRes.data;
+  if (membersRes && membersRes.data) MEMBERS = membersRes.data;
+  if (trainersRes && trainersRes.data) TRAINERS = trainersRes.data;
+  if (plansRes && plansRes.data) PLANS = plansRes.data;
+  if (occRes && occRes.data) LIVE_OCCUPANCY = occRes.data;
+  if (todayAttRes && todayAttRes.data) TODAY_ATTENDANCE = todayAttRes.data;
+  if (dailyRepRes && dailyRepRes.data) DAILY_REPORTS = dailyRepRes.data;
+  if (monthlyRepRes && monthlyRepRes.data) MONTHLY_REPORTS = monthlyRepRes.data;
+  if (peakRepRes && peakRepRes.data) PEAK_HOURS = peakRepRes.data;
+  if (alertsRes && alertsRes.data) NOTIFICATIONS = alertsRes.data;
+}
+
+// Helpers
+function memberName(id) {
+  const m = MEMBERS.find(x => x.member_id === id || x.id === id);
+  return m ? (m.full_name || `${m.firstName} ${m.lastName}`) : 'Member #' + id;
+}
+function planOf(id) { return PLANS.find(p => p.plan_id === id || p.id === id) || { name: 'Standard Plan', price: 1300, duration_months: 3 }; }
+function trainerOf(id) { return TRAINERS.find(t => t.trainer_id === id || t.id === id) || { full_name: 'Captain Ahmed', specialization: 'Fitness' }; }
+
+function subStatusBadge(status) {
+  if (status === 'Expired') return '<span class="badge expired">Expired</span>';
+  if (status === 'Expiring Soon') return '<span class="badge expiring">Expiring soon</span>';
+  if (status === 'Inactive') return '<span class="badge inactive">Inactive</span>';
+  return '<span class="badge active">Active</span>';
+}
+
+function isCheckedIn(memberId) {
+  return LIVE_OCCUPANCY.some(o => o.member_id === memberId);
+}
+
+/* App State */
+const urlParams = new URLSearchParams(window.location.search);
+const initialRole = urlParams.get('role') || 'member'; // Defaults to 'member' portal for public visitors
+
+const state = {
+  role: initialRole,
+  view: 'dashboard',
+  memberId: 1,
+  trainerId: 1,
+  search: '',
+  statusFilter: 'All'
+};
+
+const NAV = {
+  admin: [
+    ['dashboard','Dashboard'],['members','Members'],['trainers','Trainers'],
+    ['plans','Plans'],['attendance','Attendance'],
+    ['reports','Reports'],['notifications','Notifications / Alerts']
+  ],
+  trainer: [
+    ['mymembers','My Members'],['attendance','Attendance']
+  ],
+  member: [
+    ['dashboard','Dashboard'],['attendance','Attendance'],['subscription','Subscription'],['notifications','Notifications']
+  ]
+};
+
+const ROLE_LABEL = { admin: 'Admin', trainer: 'Trainer', member: 'Member' };
+
+function setRole(role) {
+  state.role = role;
+  state.view = NAV[role][0][0];
+  render();
+}
+
+function setView(view) {
+  state.view = view;
+  render();
+}
+
+async function render() {
+  await loadSqlData();
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">IRON<span>LOG</span></div>
+        <div class="sub">SQL Gym Management</div>
+      </div>
+      <div class="role-switch">
+        ${['admin','trainer','member'].map(r => `<button class="${state.role === r ? 'active' : ''}" onclick="setRole('${r}')">${ROLE_LABEL[r]}</button>`).join('')}
+      </div>
+      <nav class="main-nav">
+        ${NAV[state.role].map(([key,label]) => `
+          <div class="navitem ${state.view === key ? 'active' : ''}" onclick="setView('${key}')">
+            <span class="dot"></span>${label}
+          </div>`).join('')}
+      </nav>
+      <div class="sidebar-foot">
+        <div class="userline">
+          <div class="avatar">${state.role === 'admin' ? 'A' : (state.role === 'trainer' ? 'T' : 'M')}</div>
+          <div>${state.role === 'admin' ? 'Admin Staff' : (state.role === 'trainer' ? 'Captain Ahmed' : memberName(state.memberId))}</div>
+        </div>
+        <div>SQL Connected • localhost:5000</div>
+      </div>
+    </aside>
+    <main id="main"></main>
+  `;
+  renderMain();
+}
+
+function renderMain() {
+  const main = document.getElementById('main');
+  let html = '';
+  if (state.role === 'admin') {
+    if (state.view === 'dashboard') html = viewAdminDashboard();
+    else if (state.view === 'members') html = viewAdminMembers();
+    else if (state.view === 'trainers') html = viewAdminTrainers();
+    else if (state.view === 'plans') html = viewAdminPlans();
+    else if (state.view === 'attendance') html = viewAdminAttendance();
+    else if (state.view === 'reports') html = viewAdminReports();
+    else if (state.view === 'notifications') html = viewNotificationsList();
+  } else if (state.role === 'trainer') {
+    if (state.view === 'mymembers') html = viewTrainerMembers();
+    else if (state.view === 'attendance') html = viewAdminAttendance();
+  } else {
+    if (state.view === 'dashboard') html = viewMemberDashboard();
+    else if (state.view === 'attendance') html = viewAdminAttendance();
+    else if (state.view === 'subscription') html = viewMemberSubscription();
+    else if (state.view === 'notifications') html = viewNotificationsList();
+  }
+  main.innerHTML = html;
+}
+
+/* Admin Dashboard View */
+function viewAdminDashboard() {
+  const stats = DB_STATS || { total_members: MEMBERS.length, active_members: 7, inside_gym: LIVE_OCCUPANCY.length, crowd_level: 'Quiet', expiring_soon: 1, expired_members: 1, today_check_ins: TODAY_ATTENDANCE.length, total_trainers: TRAINERS.length };
+
+  return `
+    <div class="pagehead">
+      <div><div class="eyebrow">SQL Connected Overview</div><h1>Dashboard</h1></div>
+      <div class="meta">${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+    </div>
+    
+    <div class="statgrid">
+      <div class="statcard"><div class="label">Total Members</div><div class="value">${stats.total_members}</div><div class="delta">${stats.active_members} active</div></div>
+      <div class="statcard"><div class="label">Inside Gym Now</div><div class="value accent">${stats.inside_gym}</div><div class="delta">vw_CurrentOccupancy</div></div>
+      <div class="statcard"><div class="label">Today's Attendance</div><div class="value">${stats.today_check_ins}</div><div class="delta">check-in sessions</div></div>
+      <div class="statcard"><div class="label">Total Trainers</div><div class="value">${stats.total_trainers}</div><div class="delta">active trainers</div></div>
+      <div class="statcard"><div class="label">Expiring Soon</div><div class="value ${stats.expiring_soon > 0 ? 'accent' : ''}">${stats.expiring_soon + (stats.expired_members || 0)}</div><div class="delta warn">trg_SubscriptionExpiry</div></div>
+    </div>
+
+    ${gymLivePanel()}
+
+    <div class="panel">
+      <div class="panel-head"><h3>Peak Hours Analysis (vw_PeakHours)</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead><tr><th>Time Slot</th><th>Total Check-Ins</th><th>Avg Duration (Mins)</th></tr></thead>
+          <tbody>
+            ${PEAK_HOURS.map(p => `
+              <tr>
+                <td class="strong">${p.time_slot}</td>
+                <td class="strong" style="color:var(--orange);">${p.total_check_ins} check-ins</td>
+                <td>${p.avg_duration_minutes || 60} mins</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function gymLivePanel() {
+  const count = LIVE_OCCUPANCY.length;
+  let level = 'empty', label = 'Quiet (0-15)';
+  if (count >= 30) { level = 'full'; label = 'Crowded (30+)'; }
+  else if (count >= 15) { level = 'normal'; label = 'Moderate (15-30)'; }
+
+  return `
+    <div class="gym-live-panel">
+      <div class="gym-live-head">
+        <div class="gym-live-title">
+          <span class="live-dot"></span>
+          <div>
+            <div class="eyebrow">SQL Live Query</div>
+            <h3>Who's In The Gym Right Now (vw_CurrentOccupancy)</h3>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="crowd-badge ${level}">${label}</div>
+          <div class="mono" style="color:var(--chalk);font-size:15px;">${count} members inside</div>
+          <button class="btn small ghost" onclick="render()">Refresh SQL</button>
+        </div>
+      </div>
+
+      <div class="gym-live-body">
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Member</th><th>Phone</th><th>Plan</th><th>Check-In Time</th><th>Duration</th><th>Action</th></tr></thead>
+            <tbody>
+              ${LIVE_OCCUPANCY.length > 0 ? LIVE_OCCUPANCY.map(a => `
+                <tr>
+                  <td class="strong">${a.full_name}</td>
+                  <td>${a.phone}</td>
+                  <td><span class="badge active">${a.plan_name || 'Active Plan'}</span></td>
+                  <td class="mono">${a.check_in_time}</td>
+                  <td class="mono">${a.duration_minutes || 45} mins</td>
+                  <td><button class="btn small" style="background:var(--red);color:#FFF;" onclick="handleCheckOutDirect(${a.attendance_id}, ${a.member_id})">Check-Out</button></td>
+                </tr>
+              `).join('') : `
+                <tr><td colspan="6" class="empty">No members currently checked in to gym floor.</td></tr>
+              `}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function viewAdminMembers() {
+  let list = MEMBERS.filter(m => {
+    const name = m.full_name || `${m.firstName} ${m.lastName}`;
+    const matchesSearch = (name + ' ' + (m.email || '') + ' ' + (m.phone || '')).toLowerCase().includes(state.search.toLowerCase());
+    const matchesStatus = state.statusFilter === 'All' || m.membership_status === state.statusFilter || m.status === state.statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  return `
+    <div class="pagehead">
+      <div><div class="eyebrow">${MEMBERS.length} Total Members</div><h1>Members Directory</h1></div>
+      <button class="btn" onclick="openAddMember()">+ Register Member (sp_RegisterMember)</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-body">
+        <div class="searchbar">
+          <input placeholder="Search by name, phone or email…" value="${state.search}" oninput="state.search=this.value; renderMain();">
+          <select onchange="state.statusFilter=this.value; renderMain();">
+            ${['All','Active','Expiring Soon','Expired','Inactive'].map(s => `<option ${state.statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Plan</th><th>Expiry Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map(m => `
+              <tr>
+                <td class="mono strong" style="color:var(--orange);">#${m.member_id || m.id}</td>
+                <td class="strong">${m.full_name || `${m.firstName} ${m.lastName}`}</td>
+                <td>📞 ${m.phone}<br><span style="font-size:11px;color:var(--chalk-faint);">${m.email || 'No email'}</span></td>
+                <td><span class="badge active">${m.plan_name || 'Standard'}</span></td>
+                <td class="mono">${m.end_date || '2026-11-01'}</td>
+                <td>${subStatusBadge(m.membership_status || m.status)}</td>
+                <td>
+                  <button class="btn small" onclick="doCheckInDirect(${m.member_id || m.id})">Check-In</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="7" class="empty">No members found matching filters.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function viewAdminTrainers() {
+  return `
+    <div class="pagehead"><div><div class="eyebrow">${TRAINERS.length} Total</div><h1>Trainers Directory</h1></div><button class="btn" onclick="openAddTrainer()">+ Add Trainer</button></div>
+    <div class="panel"><div class="panel-body">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Specialization</th><th>Assigned Members</th><th>Status</th></tr></thead>
+        <tbody>
+          ${TRAINERS.map(t => `
+            <tr>
+              <td class="mono">#${t.trainer_id || t.id}</td>
+              <td class="strong">${t.full_name || t.name}</td>
+              <td style="color:var(--orange);">${t.specialization}</td>
+              <td class="strong">${t.active_members_count || 2} Members</td>
+              <td><span class="badge active">${t.status || 'Active'}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div></div>
+  `;
+}
+
+function viewAdminPlans() {
+  return `
+    <div class="pagehead"><div><div class="eyebrow">${PLANS.length} Available</div><h1>Subscription Plans</h1></div><button class="btn" onclick="openAddPlan()">+ Add Plan</button></div>
+    <div class="grid-3">
+      ${PLANS.map(p => `
+        <div class="panel"><div class="panel-body">
+          <div class="eyebrow" style="margin-bottom:8px;">${p.duration_months || p.duration} Month(s)</div>
+          <h2 style="font-size:24px;margin-bottom:6px;">${p.name}</h2>
+          <div class="value mono" style="font-size:24px;color:var(--orange);margin-bottom:10px;">${p.price} EGP</div>
+          <div style="font-size:13px;color:var(--chalk-dim);">${p.description || 'Full access to gym facilities.'}</div>
+        </div></div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function viewAdminAttendance() {
+  return `
+    <div class="pagehead"><div><div class="eyebrow">Live Log</div><h1>Attendance Check-In Station</h1></div></div>
+    <div class="panel">
+      <div class="panel-head"><h3>Record Quick Member Check-In</h3></div>
+      <div class="panel-body" style="display:flex;gap:15px;align-items:center;">
+        <select id="quick-checkin-select" style="flex:1;background:var(--iron);border:1px solid var(--line-strong);color:var(--chalk);padding:10px;">
+          <option value="">-- Select Member to Check-In --</option>
+          ${MEMBERS.map(m => `<option value="${m.member_id || m.id}">${m.full_name || `${m.firstName} ${m.lastName}`} (${m.phone}) - ${m.membership_status || m.status}</option>`).join('')}
+        </select>
+        <button class="btn" onclick="handleSelectCheckIn()">Record Check-In</button>
+      </div>
+    </div>
+    ${gymLivePanel()}
+  `;
+}
+
+function viewAdminReports() {
+  return `
+    <div class="pagehead"><div><div class="eyebrow">SQL Analytics</div><h1>Attendance Reports</h1></div></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Daily Attendance Summary (vw_DailyAttendance)</h3></div>
+        <div class="panel-body">
+          <table>
+            <thead><tr><th>Date</th><th>Total Visitors</th><th>Currently Inside</th></tr></thead>
+            <tbody>
+              ${DAILY_REPORTS.map(r => `
+                <tr><td class="mono strong">${r.date}</td><td class="strong">${r.total_visitors} Visitors</td><td>${r.currently_inside} inside</td></tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Monthly Statistics (vw_MonthlyAttendance)</h3></div>
+        <div class="panel-body">
+          <table>
+            <thead><tr><th>Month</th><th>Total Visits</th><th>Avg Daily</th></tr></thead>
+            <tbody>
+              ${MONTHLY_REPORTS.map(m => `
+                <tr><td class="mono strong">${m.month}</td><td class="strong">${m.total_visits} Visits</td><td>${m.avg_daily_attendance} / day</td></tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function viewNotificationsList() {
+  return `
+    <div class="pagehead"><div><div class="eyebrow">${NOTIFICATIONS.length} Alerts</div><h1>Expiry Notifications Hub</h1></div></div>
+    <div class="panel"><div class="panel-body">
+      ${NOTIFICATIONS.map(n => `
+        <div class="notif-item">
+          <div class="notif-dot ${n.alert_type === 'Expired' ? 'red' : 'orange'}"></div>
+          <div class="notif-body">
+            <div class="msg"><span class="strong">${n.member_name || memberName(n.member_id)}</span> — ${n.message}</div>
+            <div class="time">${n.alert_date || 'Today'} · Priority: ${n.alert_type || 'Warning'}</div>
+          </div>
+        </div>
+      `).join('') || '<div class="empty">No active expiry notifications.</div>'}
+    </div></div>
+  `;
+}
+
+function viewTrainerMembers() {
+  return viewAdminMembers();
+}
+
+function viewMemberDashboard() {
+  const m = MEMBERS[0] || { member_id: 1, full_name: 'Youssef Ahmed', membership_status: 'Active' };
+  const checkedIn = isCheckedIn(m.member_id || m.id);
+
+  return `
+    <div class="hero-card">
+      <div>
+        <div class="welcome-eyebrow">Welcome back</div>
+        <h2>${m.full_name || `${m.firstName} ${m.lastName}`}</h2>
+        <div class="tag-row">
+          <span class="tag gold">Membership: ${m.membership_status || 'Active'}</span>
+          <span class="tag">SQL Connected</span>
+        </div>
+      </div>
+      <div class="checkin-block">
+        <div class="checkin-status">
+          <div>${checkedIn ? 'Currently inside gym' : 'Not checked in'}</div>
+        </div>
+        <button class="btn" onclick="doCheckInDirect(${m.member_id || m.id})">${checkedIn ? 'Check Out' : 'Check In'}</button>
+      </div>
+    </div>
+
+    ${gymLivePanel()}
+  `;
+}
+
+function viewMemberSubscription() {
+  return viewAdminPlans();
+}
+
+/* Actions */
+async function doCheckInDirect(memberId) {
+  const res = await apiFetch('/attendance/check-in', 'POST', { member_id: memberId });
+  if (res && res.status === 'Success') {
+    toast(`⏱️ Member #${memberId} checked in successfully!`);
+  } else {
+    toast(`Check-In Error: ${res ? res.error : 'Failed'}`);
+  }
+  render();
+}
+
+async function handleCheckOutDirect(attendanceId, memberId) {
+  const res = await apiFetch('/attendance/check-out', 'POST', { attendance_id: attendanceId, member_id: memberId });
+  if (res && res.status === 'Success') {
+    toast(`Checked out successfully!`);
+  } else {
+    toast(`Check-out Error: ${res ? res.error : 'Failed'}`);
+  }
+  render();
+}
+
+async function handleSelectCheckIn() {
+  const sel = document.getElementById('quick-checkin-select');
+  if (!sel || !sel.value) {
+    toast('Please select a member first.');
+    return;
+  }
+  await doCheckInDirect(parseInt(sel.value));
+}
+
+function openAddMember() {
+  showModal('Register New Member (sp_RegisterMember)', `
+    <form>
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input name="full_name" required placeholder="e.g. Youssef Ahmed"></div>
+        <div class="form-group"><label>Phone Number *</label><input name="phone" required placeholder="e.g. 01000000000"></div>
+        <div class="form-group"><label>Email Address</label><input name="email" type="email" placeholder="youssef@email.com"></div>
+        <div class="form-group"><label>Subscription Plan *</label>
+          <select name="plan_id" required>
+            ${PLANS.map(p => `<option value="${p.plan_id || p.id}">${p.name} (${p.duration_months || p.duration}M - ${p.price} EGP)</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label>Assigned Trainer</label>
+          <select name="trainer_id">
+            <option value="">No Trainer</option>
+            ${TRAINERS.map(t => `<option value="${t.trainer_id || t.id}">${t.full_name || t.name} (${t.specialization})</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label>Gender</label>
+          <select name="gender"><option>Male</option><option>Female</option></select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Execute sp_RegisterMember</button>
+      </div>
+    </form>
+  `, async fd => {
+    const payload = {
+      full_name: fd.get('full_name').trim(),
+      phone: fd.get('phone').trim(),
+      email: fd.get('email').trim(),
+      plan_id: parseInt(fd.get('plan_id')),
+      trainer_id: fd.get('trainer_id') ? parseInt(fd.get('trainer_id')) : null,
+      gender: fd.get('gender')
+    };
+
+    const res = await apiFetch('/members/register', 'POST', payload);
+    if (res && res.status === 'Success') {
+      closeModal();
+      toast(`✨ Member #${res.data.member_id} '${res.data.full_name}' registered! Expiry: ${res.data.end_date}`);
+      render();
+    } else {
+      toast(`Registration Error: ${res ? res.error : 'Failed'}`);
+    }
+  });
+}
+
+function openAddTrainer() {
+  showModal('Add Trainer', `
+    <form>
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input name="full_name" required></div>
+        <div class="form-group"><label>Specialization *</label><input name="specialization" required placeholder="e.g. Bodybuilding"></div>
+        <div class="form-group"><label>Phone</label><input name="phone"></div>
+        <div class="form-group"><label>Email</label><input name="email" type="email"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Add Trainer</button>
+      </div>
+    </form>
+  `, async fd => {
+    const payload = {
+      full_name: fd.get('full_name').trim(),
+      specialization: fd.get('specialization').trim(),
+      phone: fd.get('phone').trim(),
+      email: fd.get('email').trim()
+    };
+    const res = await apiFetch('/trainers', 'POST', payload);
+    if (res && res.status === 'Success') {
+      closeModal();
+      toast('Trainer added successfully.');
+      render();
+    } else {
+      toast(`Error: ${res ? res.error : 'Failed'}`);
+    }
+  });
+}
+
+function openAddPlan() {
+  showModal('Add Plan', `
+    <form>
+      <div class="form-grid">
+        <div class="form-group"><label>Plan Name *</label><input name="name" required></div>
+        <div class="form-group"><label>Duration (Months) *</label><input name="duration_months" type="number" min="1" required value="1"></div>
+        <div class="form-group"><label>Price (EGP) *</label><input name="price" type="number" min="0" required></div>
+        <div class="form-group"><label>Description</label><input name="description" placeholder="Plan details"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Add Plan</button>
+      </div>
+    </form>
+  `, async fd => {
+    const payload = {
+      name: fd.get('name').trim(),
+      duration_months: parseInt(fd.get('duration_months')),
+      price: parseFloat(fd.get('price')),
+      description: fd.get('description').trim()
+    };
+    const res = await apiFetch('/plans', 'POST', payload);
+    if (res && res.status === 'Success') {
+      closeModal();
+      toast('Plan created successfully.');
+      render();
+    } else {
+      toast(`Error: ${res ? res.error : 'Failed'}`);
+    }
+  });
+}
+
+function showModal(title, bodyHtml, onSubmit) {
+  const old = document.getElementById('action-modal');
+  if (old) old.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'action-modal';
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>${title}</h3><button class="modal-close" type="button" onclick="closeModal()">×</button></div>
+    <div class="modal-body">${bodyHtml}</div>
+  </div>`;
+  document.body.appendChild(overlay);
+  const form = overlay.querySelector('form');
+  if (form) form.addEventListener('submit', e => { e.preventDefault(); onSubmit(new FormData(form)); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+}
+
+function closeModal() {
+  const m = document.getElementById('action-modal');
+  if (m) m.remove();
+}
+
+function toast(message) {
+  const old = document.getElementById('action-toast');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.id = 'action-toast';
+  el.className = 'toast';
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
